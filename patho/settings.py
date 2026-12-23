@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'laboratory',
+    'rest_framework',
 ]
 
 MIDDLEWARE = [
@@ -85,6 +86,12 @@ DATABASES = {
         ssl_require=True,
     )
 }
+
+DATABASES['default'].setdefault('OPTIONS', {})
+
+DATABASES['default']['OPTIONS']['options'] = (
+    '-c search_path=public'
+)
 
 
 # Password validation
