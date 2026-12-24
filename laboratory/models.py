@@ -443,3 +443,298 @@ class LabTestOffering(UUIDPrimaryKeyModel):
 
     def __str__(self):
         return f"{self.laboratory.name}: {self.test.name}"
+
+
+class AppointmentSlot(UUIDPrimaryKeyModel):
+
+    class ServiceType(models.TextChoices):
+        HOME_COLLECTION = "home_collection","Home_Collection"
+        LAB_VISIT = "lab_visit","Lab_Visit"
+
+    laboratory = models.ForeignKey(
+        Laboratory,
+        on_delete=models.PROTECT,
+        related_name="appointment_slots",
+        db_index = False
+    )
+
+    service_type = models.CharField(
+        max_length=25,
+        choices=ServiceType.choices
+    )
+
+    starts_at = models.DateTimeField()
+    ends_at = models.DateTimeField()
+
+    capacity = models.PositiveIntegerField()
+
+    is_open = models.BooleanField(
+        default=True,
+        db_default=True
+    )
+
+    created_at = models.DateTimeField(
+        default=timezone.now,
+        db_default=Now()
+    )
+
+    class Meta :
+        db_table = "appointment_slots"
+        ordering = ["starts_at"]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["laboratory","service_type","starts_at"],
+                name = "uq_lab_service_slot"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(capacity__gt=0),
+                name="ck_slot_capacity_slot"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(ends_at__gt=F("starts_at")),
+                name="ck_slot_time_order"
+            ),
+        ]
+
+        indexes = [
+            models.Index(
+                fields=[
+                    "laboratory",
+                    "service_type",
+                    "starts_at",
+                    "is_open"
+                ],
+                name="idx_slot_search"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.laboratory.name}-{self.starts_at}"
+
+class ServiceType(models.TextChoices):
+        HOME_COLLECTION = "home_collection", "Home Collection"
+        LAB_VISIT = "lab_visit", "Laboratory Visit"
+
+class Status(models.TextChoices):
+    PENDING_PAYMENT = "pending_payment", "Pending Payment"
+    CONFIRMED = "confirmed", "Confirmed"
+    ACCEPTED = "accepted", "Accepted"
+    TECHNICIAN_ASSIGNED = "technician_assigned", "Technician Assigned"
+    COLLECTION_IN_PROGRESS = "collection_in_progress", "Collection In Progress"
+    SAMPLE_COLLECTED = "sample_collected", "Sample Collected"
+    SAMPLE_RECEIVED = "sample_received", "Sample Received"
+    PROCESSING = "processing", "Processing"
+    COMPLETED = "completed", "Completed"
+    REPORT_READY = "report_ready", "Report Ready"
+    CANCELLED = "cancelled", "Cancelled"
+    REJECTED = "rejected", "Rejected"
+    RECOLLECTION_REQUIRED = "recollection_required", "Recollection Required"
+
+class Booking(UUIDPrimaryKeyModel,TimestampedModel):
+
+    patient = models.ForeignKey(
+        Patient,
+        on_delete=models.PROTECT,
+        related_name="bookings",
+        db_index = False
+    )
+
+    laboratory = models.ForeignKey(
+        Laboratory,
+        on_delete=models.PROTECT,
+        related_name="bookings",
+        db_index = False
+    )
+
+    appointment_slot = models.ForeignKey(
+        AppointmentSlot,
+        on_delete=models.PROTECT,
+        related_name="bookings",
+        db_index=False
+    )
+
+    service_type = models.CharField(
+        max_length=25,
+        choices=ServiceType.choices
+    )
+
+    patient_address = models.ForeignKey(
+        PatientAddress,
+        on_delete=models.SET_NULL,
+        related_name="bookings",
+        null=True,
+        blank=True,
+        db_index=False
+    )
+
+    collection_address_line_1 = models.CharField(
+        max_length=200,
+        null=True,
+        blank=True
+    )
+
+    collection_address_line_2 = models.CharField(
+        max_length=200,
+        null=True,
+        blank=True
+    )
+
+    collection_city = models.CharField(
+        max_length=200,
+        null=True,
+        blank=True
+    )
+
+    collection_state = models.CharField(
+        max_length=15,
+        null=True,
+        blank=True
+    )
+
+    collection_postal_code = models.CharField(
+        max_length=15,
+        null=True,
+        blank=True
+    )
+
+    status = models.CharField(
+        max_length=30,
+        choices=Status.choices,
+        default=Status.PENDING_PAYMENT,
+        db_default=Status.PENDING_PAYMENT
+    )
+
+    total_amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2
+    )
+
+    currency = models.CharField(
+        max_length=3,
+        default="INR",
+        db_default="INR"
+    )
+
+    patient_notes = models.TextField(
+        null=True,
+        blank=True
+    )
+
+    class Meta:
+        db_table = "bookings"
+        ordering = ["-created_at"]
+
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(total_amount__gte=0),
+                name="ck_booking_amount_nonneg"
+            ),
+
+            models.CheckConstraint(
+                condition=(
+                    ~Q(service_type="home_collection")
+                    | Q(collection_address_line_1__isnull=False)
+                ),
+                name="ck_booking_home_address"
+            ),
+
+            models.CheckConstraint(
+                condition=models.Q(
+                    status__in=[
+                        value for value, label in Status.choices
+                    ]
+                ),
+                name="ck_booking_status"
+            ),
+        ]
+
+        indexes = [
+            models.Index(
+                fields=["patient", "-created_at"],
+                name="idx_booking_patient"
+            ),
+
+            models.Index(
+                fields=["laboratory", "status", "-created_at"],
+                name="idx_booking_lab_status"
+            ),
+
+            models.Index(
+                fields=["appointment_slot"],
+                name="idx_booking_slot"
+            ),
+        ]
+
+    def __str__(self):
+        return f"Booking {self.pk} - {self.status}"
+
+class BookingTest(UUIDPrimaryKeyModel):
+
+    booking = models.ForeignKey(
+        Booking,
+        on_delete=models.PROTECT,
+        related_name="booking_tests",
+        db_index=False
+    )
+
+    lab_test_offering = models.ForeignKey(
+        LabTestOffering,
+        on_delete=models.PROTECT,
+        related_name="booking_tests",
+        db_index=False
+    )
+
+    test_code_snapshot = models.CharField(max_length=60)
+
+    test_name_snapshot = models.CharField(max_length=180)
+
+    unit_price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2
+    )
+
+    quantity = models.PositiveIntegerField(
+        default=1,
+        db_default=1
+    )
+
+    line_total = models.DecimalField(
+        max_digits=10,
+        decimal_places=2
+    )
+
+    created_at = models.DateTimeField(
+        default=timezone.now,
+        db_default=Now()
+    )
+
+    class Meta:
+        db_table = "booking_tests"
+
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(unit_price__gte=0),
+                name="ck_bt_unit_price_nonneg"
+            ),
+
+            models.CheckConstraint(
+                condition=Q(quantity__gt=0),
+                name="ck_bt_quantity_positive"
+            ),
+
+            models.CheckConstraint(
+                condition=Q(line_total__gte=0),
+                name="ck_bt_line_total_nonneg"
+            ),
+        ]
+
+        indexes = [
+            models.Index(
+                fields=["booking"],
+                name="idx_booking_tests_booking"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.test_name_snapshot} - {self.booking_id}"
