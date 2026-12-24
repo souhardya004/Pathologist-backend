@@ -738,3 +738,312 @@ class BookingTest(UUIDPrimaryKeyModel):
 
     def __str__(self):
         return f"{self.test_name_snapshot} - {self.booking_id}"
+
+class TechnicianAssignment(UUIDPrimaryKeyModel):
+
+    class Status(models.TextChoices):
+        ASSIGNED = "assigned", "Assigned"
+        ACCEPTED = "accepted", "Accepted"
+        EN_ROUTE = "en_route", "En Route"
+        COLLECTED = "collected", "Collected"
+        CANCELLED = "cancelled", "Cancelled"
+
+    booking = models.ForeignKey(
+        Booking,
+        on_delete=models.PROTECT,
+        related_name="technician_assignment",
+        db_index=False
+    )
+
+    technician_staff = models.ForeignKey(
+        LaboratoryStaff,
+        on_delete=models.PROTECT,
+        related_name="technician_assignment",
+        db_index=False
+    )
+
+    assignment_by_staff = models.ForeignKey(
+        LaboratoryStaff,
+        on_delete=models.SET_NULL,
+        related_name="assignment_created",
+        null=True,
+        blank = True,
+        db_index=False
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.ASSIGNED,
+        db_default="assigned"
+    )
+
+    expected_at = models.DateTimeField(
+        default = timezone.now,
+        db_default=Now()
+    )
+
+    assigned_at = models.DateTimeField(
+        default= timezone.now,
+        db_default=Now()
+    )
+
+    completed_at = models.DateTimeField(
+        default=timezone.now,
+        db_default=Now(),
+        null=True,
+        blank=True
+    )
+
+    class Meta:
+        db_table = "technician_assignments"
+
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(
+                    status__in=[
+                        value for value, label in Status.choices
+                    ]
+                ),
+                name="ck_assignment_status"
+            ),
+        ]
+
+        indexes = [
+            models.Index(
+                fields=["technician_staff", "status"],
+                name="idx_assign_tech_status"
+            ),
+
+            models.Index(
+                fields=["booking", "-assigned_at"],
+                name="idx_assign_booking"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.technician_staff.full_name} - {self.booking_id}"
+
+class Sample(UUIDPrimaryKeyModel):
+
+    class Status(models.TextChoices):
+        EXPECTED = "expected", "Expected"
+        COLLECTED = "collected", "Collected"
+        RECEIVED = "received", "Received"
+        PROCESSING = "processing", "Processing"
+        REJECTED = "rejected", "Rejected"
+        CONSUMED = "consumed", "Consumed"
+
+    booking = models.ForeignKey(
+        Booking,
+        on_delete=models.PROTECT,
+        related_name="samples",
+        db_index=False
+    )
+
+    sample_code = models.CharField(
+        max_length=100,
+        unique=True
+    )
+
+    sample_type = models.CharField(max_length=100)
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.EXPECTED,
+        db_default="expected"
+    )
+
+    collected_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    received_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    collected_by_staff = models.ForeignKey(
+        LaboratoryStaff,
+        on_delete=models.SET_NULL,
+        related_name="samples_collected",
+        null=True,
+        blank=True,
+        db_index=False
+    )
+
+    received_by_staff = models.ForeignKey(
+        LaboratoryStaff,
+        on_delete=models.SET_NULL,
+        related_name="samples_received",
+        null=True,
+        blank=True,
+        db_index=False
+    )
+
+    notes = models.TextField(
+        null=True,
+        blank=True
+    )
+
+    created_at = models.DateTimeField(
+        default=timezone.now,
+        db_default=Now()
+    )
+
+    class Meta:
+        db_table = "samples"
+
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(
+                    status__in=[
+                        value for value, label in Status.choices
+                    ]
+                ),
+                name="ck_sample_status"
+            ),
+        ]
+
+        indexes = [
+            models.Index(
+                fields=["booking"],
+                name="idx_samples_booking"
+            ),
+
+            models.Index(
+                fields=["status"],
+                name="idx_samples_status"
+            ),
+        ]
+
+    def __str__(self):
+        return self.sample_code
+
+class SampleTestLink(UUIDPrimaryKeyModel):
+    sample = models.ForeignKey(
+        Sample,
+        on_delete=models.PROTECT,
+        related_name="sample_test_link",
+        db_index = False
+    )
+
+    booking_test = models.ForeignKey(
+        BookingTest,
+        on_delete=models.PROTECT,
+        related_name="sample_test_link",
+        db_index=False
+    )
+
+    class Meta:
+        db_table = "sample_test_link"
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["sample","booking_test"],
+                name="uq_sample_booking_test"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.sample.sample_code} - {self.booking_test}" 
+
+# booking_test_id ?????
+
+class ReportStatus(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        UNDER_REVIEW = "under_review", "Under Review"
+        PUBLISHED = "published", "Published"
+        WITHDRAWN = "withdrawn", "Withdrawn"
+
+class Report(UUIDPrimaryKeyModel):
+
+    booking = models.ForeignKey(
+        Booking,
+        on_delete=models.PROTECT,
+        related_name="reports",
+        db_index=False
+    )
+
+    repot_number = models.CharField(
+        max_length=100,
+        unique=True
+    )
+
+    version = models.PositiveIntegerField(
+        default=1,
+        db_default=1
+    )
+
+    storage_object_key = models.TextField()
+
+    status = models.CharField(
+        max_length=20,
+        choices=ReportStatus.choices,
+        default=ReportStatus.DRAFT,
+        db_default="draft"
+    )
+
+    uploaded_by_staff = models.ForeignKey(
+        LaboratoryStaff,
+        on_delete=models.SET_NULL,
+        related_name="report_uploaded",
+        null=True,
+        blank=True,
+        db_index=False
+    )
+
+    reviewed_by_staff = models.ForeignKey(
+        LaboratoryStaff,
+        on_delete=models.SET_NULL,
+        related_name="reports_reviewed",
+        null=True,
+        blank=True,
+        db_index=False
+    )
+
+    created_at = models.DateTimeField(
+        default=timezone.now,
+        db_default=Now()
+    )
+
+    published_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    class Meta:
+        db_table = "reports"
+
+        constraints = [
+            models.UniqueConstraint(
+                fields = ["booking","version"],
+                name="uq_report_booking_version"
+            ),
+
+            models.CheckConstraint(
+                condition=models.Q(version__gt=0),
+                name="ck_report_version_positive"
+            ),
+
+            models.CheckConstraint(
+                condition=Q(
+                    status__in=[
+                        value for value,label in ReportStatus.choices
+                    ]
+                ),
+                name="ck_report_status"
+            )
+        ]
+
+        indexes = [
+            models.Index(
+                fields=["booking","status"],
+                name="idx_reports_booking_status"
+            ),
+        ]
+
+    def __str__(self):
+        return self.repot_number
