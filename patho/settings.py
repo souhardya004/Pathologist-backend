@@ -47,8 +47,10 @@ if not SECRET_KEY:
     else:
         raise ImproperlyConfigured("Set the SECRET_KEY environment variable.")
 
-ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
-CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
+ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1","pathologist-backend.fly.dev")
+CSRF_TRUSTED_ORIGINS = [
+    "https://pathologist-backend.fly.dev",
+]
 
 
 # Application definition
