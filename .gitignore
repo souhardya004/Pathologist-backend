@@ -1,29 +1,26 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
 
-# Virtual environments
-.venv/
-venv/
-ENV/
-
-# Environment variables and local settings
+# Environment variables
 .env
 .env.*
 !.env.example
-local_settings.py
 
-# Django generated files
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Database
 db.sqlite3
-db.sqlite3-journal
-media/
+*.sqlite3
+
+# Django
 staticfiles/
+media/
 
-# Test and coverage artifacts
-.pytest_cache/
-.coverage
-htmlcov/
+# IDE
+.vscode/
+.idea/
 
-# Logs
-*.log
+# Git
+.git/
