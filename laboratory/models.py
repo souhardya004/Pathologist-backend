@@ -41,9 +41,10 @@ class TimestampedModel(models.Model) :
         abstract = True
 
 class Patient(UUIDPrimaryKeyModel,TimestampedModel) :
-    auth_subject = models.CharField(
-        max_length=254,
-        unique=True
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="patient_profile"
     )
 
     full_name = models.CharField(max_length=160)
@@ -286,7 +287,7 @@ class LaboratoryStaff(UUIDPrimaryKeyModel):
 
 # payment and locations will be added future 
 
-class TestCatagory(UUIDPrimaryKeyModel):
+class TestCategory(UUIDPrimaryKeyModel):
 
     name = models.CharField(
         max_length=120,
@@ -313,7 +314,7 @@ class TestCatagory(UUIDPrimaryKeyModel):
 class Test(UUIDPrimaryKeyModel):
 
     category = models.ForeignKey(
-        TestCatagory,
+        TestCategory,
         on_delete=models.PROTECT,
         related_name="tests",
         null=True,
