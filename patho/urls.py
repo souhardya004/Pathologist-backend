@@ -15,9 +15,21 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path,include
+from django.http import JsonResponse
+from django.urls import path, include
+
+
+def home(request):
+    return JsonResponse({
+        "message": "Pathology API is running",
+        "status": "success",
+        "laboratory": "/api/laboratory/",
+        "admin": "/admin/",
+    })
+
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
-    path("api/laboratory/",include("laboratory.urls"))
+    path("", home, name="home"),
+    path("admin/", admin.site.urls),
+    path("api/laboratory/", include("laboratory.urls")),
 ]
