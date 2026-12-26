@@ -949,7 +949,7 @@ class SampleTestLink(UUIDPrimaryKeyModel):
         ]
 
     def __str__(self):
-        return f"{self.sample.sample_code} - {self.booking_test}" 
+        return f"{self.sample.sample_code} - {self.booking_test_id}" 
 
 # booking_test_id ?????
 
@@ -968,7 +968,7 @@ class Report(UUIDPrimaryKeyModel):
         db_index=False
     )
 
-    repot_number = models.CharField(
+    report_number = models.CharField(
         max_length=100,
         unique=True
     )
