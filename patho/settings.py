@@ -67,6 +67,7 @@ INSTALLED_APPS = [
     'laboratory',
     'rest_framework',
     'corsheaders',
+    'drf_spectacular',
 ]
 
 MIDDLEWARE = [
@@ -107,6 +108,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
 
 SIMPLE_JWT = {
@@ -159,6 +161,25 @@ cloudinary.config(
     api_secret=os.getenv("CLOUDINARY_API_SECRET"),
     secure=True,
 )
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Pathology Booking API",
+    "DESCRIPTION": """
+    API documentation for the Pathology Booking platform.
+
+    Includes customer authentication, laboratory staff authentication,
+    bookings, laboratory operations, reports and related services.
+    """,
+    "VERSION": "1.0.0",
+
+    "SERVE_INCLUDE_SCHEMA": False,
+
+    "SWAGGER_UI_SETTINGS": {
+        "deepLinking": True,
+        "persistAuthorization": True,
+        "displayOperationId": True,
+    },
+}
 
 
 # Password validation

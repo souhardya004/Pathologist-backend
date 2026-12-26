@@ -7,6 +7,9 @@ from .views import (LabStaffLoginView,LaboratoryAPIHome,CustomerRegisterView,Cus
                     TechnicianAssignmentReassignView,TechnicianAssignmentStatusView,SampleDetailView,SampleListCreateView,SampleStatusView,
                     ReportDetailView,ReportDownloadView,ReportListCreateView,ReportPublishView,ReportReviewView,ReportSubmitReviewView,ReportWithdrawView)
 
+from drf_spectacular.views import SpectacularAPIView,SpectacularSwaggerView,SpectacularRedocView
+
+
 urlpatterns = [
     path('', LaboratoryAPIHome.as_view()),
     path(
@@ -175,5 +178,18 @@ urlpatterns = [
         "reports/<uuid:pk>/download/",
         ReportDownloadView.as_view(),
         name="report-download",
+    ),
+    path("schema/", SpectacularAPIView.as_view(), name="schema"),
+
+    path(
+        "docs/",
+        SpectacularSwaggerView.as_view(url_name="schema"),
+        name="swagger-ui",
+    ),
+
+    path(
+        "redoc/",
+        SpectacularRedocView.as_view(url_name="schema"),
+        name="redoc",
     ),
 ]
