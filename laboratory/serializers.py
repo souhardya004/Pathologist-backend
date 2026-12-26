@@ -6,7 +6,7 @@ from django.contrib.auth import get_user_model,authenticate
 from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 
-from .models import LaboratoryStaff,Patient,LaboratoryStaffRole
+from .models import LaboratoryStaff,Patient,LaboratoryStaffRole,Test,TestCategory,LabTestOffering
 
 User = get_user_model()
 
@@ -71,7 +71,7 @@ class StaffLoginSerializer(TokenObtainPairSerializer):
         staff = LaboratoryStaff.objects.filter(
             user_id = user.pk,
             is_active = True,
-            Laboratory__is_active = True
+            laboratory__is_active = True
         ).first()
 
         if not staff:
@@ -223,3 +223,99 @@ class CustomerLoginSerializer(TokenObtainPairSerializer):
                 "access": str(refresh.access_token)
             }
         }
+
+
+class TestCategorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TestCategory
+        fields = [
+            "id",
+            "name",
+            "description",
+            "is_active",
+        ]
+
+class TestSerializer(serializers.ModelSerializer):
+    category_name = serializers.CharField(
+        source = "category.name",
+        read_only = True
+    )
+
+    class Meta:
+        model = Test
+        fields = [
+            "id",
+            "category",
+            "category_name",
+            "code",
+            "name",
+            "description",
+            "default_sample_type",
+            "preparation_instructions",
+            "is_active",
+        ]
+
+class LabTestOfferingsSerializer(serializers.ModelSerializer):
+    test_name = serializers.CharField(
+        source = "test.name",
+        read_only = True
+    )
+
+    test_code = serializers.CharField(
+        source = "test.code",
+        read_only = True
+    )
+
+    laboratory_name = serializers.CharField(
+        source = "laboratory.name",
+        read_only = True
+    )
+
+    class Meta:
+        model = LabTestOffering
+        fields = [
+            "id",
+            "laboratory",
+            "laboratory_name",
+            "test",
+            "test_name",
+            "test_code",
+            "price",
+            "currency",
+            "sample_type",
+            "preparation_instructions",
+            "is_available",
+            "updated_at",
+        ]
+        read_only_fields = [
+            "id",
+            "laboratory",
+            "laboratory_name",
+            "test_name",
+            "test_code",
+            "updated_at",
+        ]
+
+    def validate_test(self, value):
+        if not value.is_active:
+            raise serializers.ValidationError(
+                "This test is currently inactive."
+            )
+
+        laboratory = self.context.get("laboratory")
+
+        if laboratory:
+            existing = LabTestOffering.objects.filter(
+                laboratory=laboratory,
+                test=value,
+            )
+
+            if self.instance:
+                existing = existing.exclude(pk=self.instance.pk)
+
+            if existing.exists():
+                raise serializers.ValidationError(
+                    "This test is already offered by this laboratory."
+                )
+
+        return value
