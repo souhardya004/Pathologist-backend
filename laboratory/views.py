@@ -14,7 +14,7 @@ from .permissions import IsLabManagerOrAdmin
 from .serializers import (StaffLoginSerializer,CustomerRegisterSerializer,CustomerLoginSerializer,
                           StaffRegisterSerializer,TestSerializer,TestCategorySerializer,
                           LabTestOfferingsSerializer,AppointmentSlotSerializer,BookingStatusUpdateSerializer,
-                          BookingCreateSerializer,BookingTestInputSerializer,BookingTestOutputSerializer,BookingSerializer,
+                          BookingCreateSerializer,BookingSerializer,
                           TechnicianAssignmentCreateSerializer,TechnicianAssignmentReassignSerializer,TechnicianAssignmentSerializer,
                           TechnicianAssignmentStatusSerializer,SampleCreateSerializer,SampleSerializer,SampleStatusSerializer,ReportSerializer,ReportUploadSerializer)
 from django.db import IntegrityError,transaction
@@ -29,8 +29,16 @@ from datetime import timedelta
 import cloudinary.uploader
 import cloudinary.utils
 
-class LabStaffLoginView(TokenObtainPairView):
+class StaffLoginView(GenericAPIView):
     serializer_class = StaffLoginSerializer
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        return Response(serializer.validated_data)
 
 class LaboratoryAPIHome(APIView):
     permission_classes = [AllowAny]
@@ -81,6 +89,7 @@ class StaffRegisterView(APIView):
 class CustomerRegisterView(APIView):
 
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     def post(self,request):
         serializer = CustomerRegisterSerializer(
@@ -119,6 +128,7 @@ class CustomerLoginView(GenericAPIView):
 
     serializer_class = CustomerLoginSerializer
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     def post(self, request):
         serializer = self.get_serializer(data=request.data)

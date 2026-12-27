@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.exceptions import AuthenticationFailed
 
 from django.contrib.auth import get_user_model,authenticate
@@ -64,46 +65,61 @@ class StaffRegisterSerializer(serializers.Serializer):
 
         return staff
 
-class StaffLoginSerializer(TokenObtainPairSerializer):
 
-    @classmethod
-    def get_token(cls, user):
-        token = super().get_token(user)
+class StaffLoginSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    password = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False,
+    )
+
+    def validate(self, attrs):
+        User = get_user_model()
+
+        email = attrs["email"].strip()
+
+        user = User.objects.filter(
+            email__iexact=email,
+            is_active=True,
+        ).first()
+
+        if not user or not user.check_password(attrs["password"]):
+            raise AuthenticationFailed(
+                "Invalid email or password."
+            )
 
         staff = LaboratoryStaff.objects.filter(
-            user_id = user.pk,
-            is_active = True,
-            laboratory__is_active = True
+            user_id=user.pk,
+            is_active=True,
+            laboratory__is_active=True,
         ).first()
 
         if not staff:
             raise AuthenticationFailed(
-                "You are not an active laboratory satff member."
+                "You are not an active laboratory staff member."
             )
 
-        token["staff_id"] = str(staff.id)
-        token["laboratory_id"] = str(staff.laboratory_id)
-        token["role"] = staff.role
+        refresh = RefreshToken.for_user(user)
 
-        return token
+        refresh["account_type"] = "laboratory_staff"
+        refresh["staff_id"] = str(staff.id)
+        refresh["laboratory_id"] = str(staff.laboratory_id)
+        refresh["role"] = staff.role
 
-    def validate(self,attrs) :
-
-        data = super().validate(attrs)
-
-        staff = LaboratoryStaff.objects.get(
-            user_id=self.user.pk,
-            is_active=True
-        )
-
-        data["staff"] = {
-            "id": str(staff.id),
-            "name": staff.full_name,
-            "role": staff.role,
-            "laboratory_id": str(staff.laboratory_id),
+        return {
+            "message": "Staff login successful.",
+            "staff": {
+                "id": str(staff.id),
+                "name": staff.full_name,
+                "email": user.email,
+                "role": staff.role,
+                "laboratory_id": str(staff.laboratory_id),
+            },
+            "tokens": {
+                "refresh": str(refresh),
+                "access": str(refresh.access_token),
+            },
         }
-
-        return data
 
 class CustomerRegisterSerializer(serializers.Serializer):
 

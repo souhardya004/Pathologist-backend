@@ -1,6 +1,6 @@
 from django.urls import path
 from rest_framework_simplejwt.views import TokenRefreshView
-from .views import (LabStaffLoginView,LaboratoryAPIHome,CustomerRegisterView,CustomerLoginView,StaffRegisterView,
+from .views import (StaffLoginView,LaboratoryAPIHome,CustomerRegisterView,CustomerLoginView,StaffRegisterView,
                     TestCategoryListView,TestDetailView,TestListView,LabTestOfferingListCreateView,
                     LabTestOfferingDetailView,AppointmentSlotDetailView,AppointmentSlotListCreateView,BookingListCreateView,
                     BookingStatusUpdateView,BookingCancelView,BookingDetailView,TechnicianAssignmentListCreateView,TechnicianAssignmentDetailView,
@@ -14,7 +14,7 @@ urlpatterns = [
     path('', LaboratoryAPIHome.as_view()),
     path(
         "auth/staff/login/",
-        LabStaffLoginView.as_view(),
+        StaffLoginView.as_view(),
         name="staff-login"
     ),
     path(
